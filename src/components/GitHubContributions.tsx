@@ -1,34 +1,40 @@
 import { useEffect, useMemo, useState } from "react";
 import { RiArrowRightUpLongFill } from "react-icons/ri";
+import { z } from "zod";
 
-type ContributionLevel =
-  | "NONE"
-  | "FIRST_QUARTILE"
-  | "SECOND_QUARTILE"
-  | "THIRD_QUARTILE"
-  | "FOURTH_QUARTILE";
+const ContributionLevelSchema = z.enum([
+  "NONE",
+  "FIRST_QUARTILE",
+  "SECOND_QUARTILE",
+  "THIRD_QUARTILE",
+  "FOURTH_QUARTILE",
+]);
 
-interface ContributionDay {
-  date: string;
-  contributionCount: number;
-  contributionLevel: ContributionLevel;
-  weekday: number;
-}
+const ContributionDaySchema = z.object({
+  date: z.iso.date(),
+  contributionCount: z.number().int().nonnegative(),
+  contributionLevel: ContributionLevelSchema,
+  weekday: z.number().int().min(0).max(6),
+});
 
-interface ContributionWeek {
-  contributionDays: ContributionDay[];
-}
+const ContributionWeekSchema = z.object({
+  contributionDays: z.array(ContributionDaySchema),
+});
 
-interface ContributionsResponse {
-  user: {
-    login: string;
-    name: string | null;
-    profileUrl: string;
-  };
-  totalContributions: number;
-  weeks: ContributionWeek[];
-  updatedAt: string;
-}
+const ContributionsResponseSchema = z.object({
+  user: z.object({
+    login: z.string().min(1),
+    name: z.string().nullable(),
+    profileUrl: z.url(),
+  }),
+  totalContributions: z.number().int().nonnegative(),
+  weeks: z.array(ContributionWeekSchema),
+  updatedAt: z.iso.datetime(),
+});
+
+type ContributionLevel = z.infer<typeof ContributionLevelSchema>;
+type ContributionDay = z.infer<typeof ContributionDaySchema>;
+type ContributionsResponse = z.infer<typeof ContributionsResponseSchema>;
 
 const CONTRIBUTION_COLORS: Record<ContributionLevel, string> = {
   NONE: "var(--contribution-0)",
@@ -111,19 +117,14 @@ export default function GitHubContributions() {
           throw new Error(message);
         }
 
-        if (
-          !result ||
-          typeof result !== "object" ||
-          !("weeks" in result) ||
-          !Array.isArray((result as ContributionsResponse).weeks) ||
-          !("user" in result) ||
-          !(result as ContributionsResponse).user
-        ) {
+        const parsed = ContributionsResponseSchema.safeParse(result);
+
+        if (!parsed.success) {
           throw new Error("Invalid contribution data received from server.");
         }
 
         if (!ignore) {
-          setData(result as ContributionsResponse);
+          setData(parsed.data);
         }
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
