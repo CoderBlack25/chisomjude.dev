@@ -16,7 +16,7 @@ const GitHubActivity = () => {
             id="github-activity-heading"
             className="text-2xl font-bold tracking-[-0.055em] text-(--accent) sm:text-[1.55rem]"
           >
-            Github activity
+            GitHub activity
           </h2>
 
           <GitHubContributions />

@@ -16,8 +16,7 @@ export default async function handler(req, res) {
       "Missing GitHub environment variables on Vercel: GITHUB_USERNAME or GITHUB_TOKEN is undefined.",
     );
     return res.status(500).json({
-      error:
-        "GitHub integration is not configured. Missing GITHUB_USERNAME or GITHUB_TOKEN in Vercel environment variables.",
+      error: "GitHub integration is not configured.",
     });
   }
 

@@ -1,75 +1,48 @@
-# React + TypeScript + Vite
+# Chisom Jude - portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Single-page portfolio built with React, TypeScript, Vite and Tailwind CSS, with a live GitHub contribution calendar.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requires Node.js 22 or later and pnpm.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+pnpm install
+cp .env.example .env
+pnpm dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| Variable | Purpose |
+| --- | --- |
+| `GITHUB_USERNAME` | Account whose contributions are shown |
+| `GITHUB_TOKEN` | GitHub personal access token, used only on the server |
+| `PORT` | Local API port. Keep it at `3005` unless you also change the proxy in `vite.config.ts` |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Never give the token a `VITE_` prefix: Vite would include it in the browser bundle.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Scripts
 
-```
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Runs Vite and the local API server together |
+| `pnpm build` | Type-checks and builds to `dist/` |
+| `pnpm lint` | Runs ESLint |
+| `pnpm preview` | Serves the build without the API |
+| `pnpm start` | Serves the build and the API with Express |
+
+## How the GitHub API works
+
+The browser calls `/api/github/contributions`. Two entry points serve that route, and both use `lib/githubContributions.js`:
+
+- `server/index.mjs`: Express, for local development and `pnpm start`
+- `api/github/contributions.js`: the Vercel function used in production
+
+## Editing content
+
+- Projects: `src/components/data/projects-data.ts` (the section is hidden while the list is empty)
+- Toolkit: `src/components/data/toolkit-data.tsx`
+- Resume: placeholder in `src/components/Hero.tsx`; add `public/resume.pdf` and link to it when ready
+
+## Deployment
+
+Hosted on Vercel. Set `GITHUB_USERNAME` and `GITHUB_TOKEN` in the project's environment variables. Canonical and social image tags use the production domain Vercel provides at build time, so system environment variables must be exposed to the build.

@@ -70,7 +70,7 @@ export const toolkitItems: ToolkitItem[] = [
   },
   {
     id: "git",
-    name: "GIT",
+    name: "Git",
     icon: <FaGitAlt />,
     brandColor: "#F05032",
   },

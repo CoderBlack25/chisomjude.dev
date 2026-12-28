@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { RiArrowRightUpLongFill } from "react-icons/ri";
-import { z } from "zod";
+import * as z from "zod/mini";
 
 const ContributionLevelSchema = z.enum([
   "NONE",
@@ -12,9 +12,9 @@ const ContributionLevelSchema = z.enum([
 
 const ContributionDaySchema = z.object({
   date: z.iso.date(),
-  contributionCount: z.number().int().nonnegative(),
+  contributionCount: z.int().check(z.nonnegative()),
   contributionLevel: ContributionLevelSchema,
-  weekday: z.number().int().min(0).max(6),
+  weekday: z.int().check(z.gte(0), z.lte(6)),
 });
 
 const ContributionWeekSchema = z.object({
@@ -23,11 +23,11 @@ const ContributionWeekSchema = z.object({
 
 const ContributionsResponseSchema = z.object({
   user: z.object({
-    login: z.string().min(1),
-    name: z.string().nullable(),
+    login: z.string().check(z.minLength(1)),
+    name: z.nullable(z.string()),
     profileUrl: z.url(),
   }),
-  totalContributions: z.number().int().nonnegative(),
+  totalContributions: z.int().check(z.nonnegative()),
   weeks: z.array(ContributionWeekSchema),
   updatedAt: z.iso.datetime(),
 });
@@ -64,6 +64,11 @@ function formatContributionLabel(day: ContributionDay) {
   const contributionText = count === 1 ? "contribution" : "contributions";
 
   return `${count} ${contributionText} on ${formatDate(day.date)}`;
+}
+
+// The calendar overflows on narrow screens; start at the most recent weeks.
+function scrollToNewest(element: HTMLDivElement | null) {
+  if (element) element.scrollLeft = element.scrollWidth;
 }
 
 export default function GitHubContributions() {
@@ -183,18 +188,18 @@ export default function GitHubContributions() {
     return (
       <div className="w-full space-y-5">
         <div className="animate-pulse space-y-2">
-          <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-5 w-40 rounded bg-(--contribution-0)" />
+          <div className="h-4 w-56 rounded bg-(--contribution-0)" />
         </div>
 
-        <div className="w-full overflow-x-auto touch-pan-x pb-2">
+        <div className="w-full overflow-hidden pb-2">
           <div className="flex min-w-max gap-1">
             {Array.from({ length: 30 }).map((_, index) => (
               <div key={index} className="flex shrink-0 flex-col gap-1">
                 {Array.from({ length: 7 }).map((_, dayIndex) => (
                   <div
                     key={dayIndex}
-                    className="size-3 animate-pulse rounded-[3px] bg-slate-200 dark:bg-slate-800"
+                    className="size-3 animate-pulse rounded-[3px] bg-(--contribution-0)"
                   />
                 ))}
               </div>
@@ -202,7 +207,7 @@ export default function GitHubContributions() {
           </div>
         </div>
 
-        <p role="status" aria-live="polite" className="text-xs text-slate-500">
+        <p role="status" aria-live="polite" className="text-xs text-(--text)">
           Loading GitHub contributions...
         </p>
       </div>
@@ -214,18 +219,18 @@ export default function GitHubContributions() {
       <div
         role="alert"
         aria-live="assertive"
-        className="flex flex-col items-start gap-3 rounded-lg border border-slate-200 p-5 dark:border-slate-800"
+        className="flex flex-col items-start gap-3 rounded-lg border border-(--border) p-5"
       >
-        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        <p className="text-sm font-semibold text-(--accent)">
           Unable to load GitHub contributions
         </p>
 
-        <p className="text-sm text-slate-500">{error}</p>
+        <p className="text-sm text-(--text)">{error}</p>
 
         <button
           type="button"
           onClick={retry}
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 px-4 py-2.5 text-xs font-medium transition-colors hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--text-h) focus-visible:ring-offset-2 focus-visible:ring-offset-(--bg)"
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-(--border) px-4 py-2.5 text-xs font-medium text-(--accent) transition-colors hover:border-(--text-h) hover:text-(--text-h) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--text-h) focus-visible:ring-offset-2 focus-visible:ring-offset-(--bg)"
         >
           Try again
         </button>
@@ -242,7 +247,7 @@ export default function GitHubContributions() {
       {/* Section heading */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-(--text)">
             {numberFormatter.format(totalContributions)} contributions in the
             last year
           </p>
@@ -264,8 +269,18 @@ export default function GitHubContributions() {
       </div>
 
       {/* Contribution calendar */}
-      <div className="w-full overflow-x-auto touch-pan-x pb-2">
-        <div className="min-w-max">
+      <div
+        ref={scrollToNewest}
+        role="region"
+        aria-label="GitHub contribution calendar"
+        tabIndex={0}
+        className="w-full overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--text-h) focus-visible:ring-offset-2 focus-visible:ring-offset-(--bg) rounded-xs"
+      >
+        <div
+          role="img"
+          aria-label={`${numberFormatter.format(totalContributions)} contributions in the last year`}
+          className="min-w-max"
+        >
           {/* Month labels */}
           <div
             className="mb-2 grid gap-0.75 pl-8"
@@ -276,7 +291,7 @@ export default function GitHubContributions() {
             {monthLabels.map(({ label, weekIndex }) => (
               <span
                 key={`${label}-${weekIndex}`}
-                className="whitespace-nowrap text-[10px] text-slate-500"
+                className="whitespace-nowrap text-[10px] text-(--text)"
                 style={{
                   gridColumn: weekIndex + 1,
                 }}
@@ -289,7 +304,7 @@ export default function GitHubContributions() {
           <div className="flex gap-2">
             {/* Weekday labels */}
             <div
-              className="grid shrink-0 gap-0.75 text-[9px] text-slate-500"
+              className="grid shrink-0 gap-0.75 text-[9px] text-(--text)"
               style={{
                 gridTemplateRows: "repeat(7, 12px)",
               }}
@@ -335,8 +350,6 @@ export default function GitHubContributions() {
                       return (
                         <div
                           key={day.date}
-                          role="img"
-                          aria-label={formatContributionLabel(day)}
                           title={formatContributionLabel(day)}
                           className="size-3 rounded-[3px] transition-opacity duration-150 hover:opacity-70"
                           style={{
@@ -356,7 +369,7 @@ export default function GitHubContributions() {
 
       {/* Legend */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-(--text)">
           Updated{" "}
           {new Intl.DateTimeFormat("en-US", {
             dateStyle: "medium",
@@ -365,7 +378,7 @@ export default function GitHubContributions() {
         </p>
 
         <div className="flex items-center gap-1.5" aria-hidden="true">
-          <span className="mr-1 text-[10px] text-slate-500">Less</span>
+          <span className="mr-1 text-[10px] text-(--text)">Less</span>
 
           {Object.values(CONTRIBUTION_COLORS).map((color, index) => (
             <span
@@ -377,28 +390,9 @@ export default function GitHubContributions() {
             />
           ))}
 
-          <span className="ml-1 text-[10px] text-slate-500">More</span>
+          <span className="ml-1 text-[10px] text-(--text)">More</span>
         </div>
       </div>
-
-      {/* Error indicator if a refresh fails after previous data loaded */}
-      {error && (
-        <div
-          role="alert"
-          aria-live="polite"
-          className="flex items-center justify-between gap-3 text-xs text-red-600 dark:text-red-400"
-        >
-          <span>{error}. Showing previously loaded data.</span>
-
-          <button
-            type="button"
-            onClick={retry}
-            className="inline-flex min-h-11 items-center py-2 px-1 underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--text-h) focus-visible:ring-offset-2 focus-visible:ring-offset-(--bg) rounded-xs"
-          >
-            Retry
-          </button>
-        </div>
-      )}
     </div>
   );
 }

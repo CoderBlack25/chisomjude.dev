@@ -9,6 +9,8 @@ interface ProjectsProps {
 }
 
 const Projects = ({ items = projectsData }: ProjectsProps) => {
+  if (items.length === 0) return null;
+
   return (
     <section
       aria-labelledby="projects-heading"

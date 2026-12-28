@@ -11,21 +11,22 @@ export interface ProjectItem {
   links: ProjectLink[];
 }
 
+// The Projects section stays hidden while this list is empty.
 export const projectsData: ProjectItem[] = [
   {
-    id: "devpulse-analytics",
-    title: "DevPulse Analytics",
+    id: "runnel",
+    title: "Runnel",
     description:
-      "A lightweight developer activity dashboard that aggregates repository commits, pull request velocity, and deployment health into a single real-time workspace.",
-    techStack: ["React", "TypeScript", "Tailwind CSS", "Node.js"],
+      "A personal finance dashboard that runs entirely in your browser, with no server or sign-up. Import transactions from CSV, set monthly budgets, spot recurring payments, and see where your money goes each month.",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "Zustand", "IndexedDB", "Vitest"],
     links: [
       {
         label: "Live Demo",
-        href: "https://example.com/devpulse",
+        href: "https://runnel-beta.vercel.app",
       },
       {
         label: "Source",
-        href: "https://github.com/example/devpulse-analytics",
+        href: "https://github.com/CoderBlack25/runnel",
       },
     ],
   },
