@@ -30,4 +30,21 @@ export const projectsData: ProjectItem[] = [
       },
     ],
   },
+  {
+    id: "streakly",
+    title: "Streakly",
+    description:
+      "A habit tracker that makes consistency visible, with a streak and a 12-month heatmap for every habit. Set daily or weekly goals, switch between light and dark themes, and export your history to CSV. Everything stays in your browser.",
+    techStack: ["React", "TypeScript", "CSS Modules", "Zustand", "IndexedDB", "Vitest"],
+    links: [
+      {
+        label: "Live Demo",
+        href: "https://streakly-mu-ten.vercel.app",
+      },
+      {
+        label: "Source",
+        href: "https://github.com/CoderBlack25/streakly",
+      },
+    ],
+  },
 ];
